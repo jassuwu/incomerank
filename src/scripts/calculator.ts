@@ -88,7 +88,8 @@ function detectIso(): string {
 async function selectCountry(iso: string) {
   countryEl.value = iso;
   const c = await loadCountry(iso);
-  if (c) applyCountry(c);
+  // the menu may be on another country by now, and a slow answer for the last one must not win
+  if (c && countryEl.value === iso) applyCountry(c);
 }
 
 countryEl.addEventListener("change", () => {
@@ -231,7 +232,9 @@ form.addEventListener("submit", async (e) => {
     amountEl.focus();
     return;
   }
-  if (!current) current = await loadCountry(countryEl.value);
+  // what's in the menu is what counts, even when it's still on its way. It's read the way it was typed: per year or per month as shown
+  const iso = countryEl.value, shown = periodEl.value as "annual" | "monthly";
+  if (current !== cache.get(iso)) { current = null; const c = await loadCountry(iso); if (c && countryEl.value === iso) { applyCountry(c); periodEl.value = c.period = shown; } }
   if (!current) {
     errEl.textContent = "couldn't load that country, try another one.";
     return;
@@ -319,7 +322,7 @@ $("share-copy").addEventListener("click", async () => {
   const startIso = saved && countryEl.querySelector(`option[value="${saved}"]`) ? saved : detectIso();
   await selectCountry(startIso); // applyCountry sets the period to the country default
   const sp = lsGet(LS.period);
-  if (sp === "annual" || sp === "monthly") {
+  if (countryEl.value === startIso && (sp === "annual" || sp === "monthly")) {
     periodEl.value = sp; // honour the saved period, then let the handler sync current.period
     periodEl.dispatchEvent(new Event("change"));
   }
