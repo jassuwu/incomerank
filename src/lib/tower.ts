@@ -62,7 +62,7 @@ export interface Floor { daily: number; y: number; label: string; tag: string; k
 // Highest-Paid Athletes, Top Creators), Bloomberg Billionaires Index & celebrity
 // earnings. See SOURCES.md.
 // You blow past every one of them on "keep going" and stop at the ceiling: Elon.
-const FAMOUS: Omit<Floor, "y">[] = [
+export const FAMOUS: Omit<Floor, "y">[] = [
   { daily: 110_000, label: "Shah Rukh Khan", tag: "India · Bollywood · ~$110K/day", kind: "famous" },
   { daily: 233_000, label: "MrBeast", tag: "US · top creator · ~$233K/day", kind: "famous" },
   { daily: 370_000, label: "BTS", tag: "S. Korea · K-pop · ~$370K/day", kind: "famous" },

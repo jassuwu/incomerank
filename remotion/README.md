@@ -15,15 +15,15 @@ npm run render        # audio + both cuts + the GIF, end to end
 bun run audio         # synthesize the soundtrack → public/soundtrack.wav (run first)
 npm run render:social # → out/incomerank-social.mp4  (CTA + sound, for Twitter/LinkedIn/Reddit)
 npm run render:hero   # → out/incomerank-hero.mp4    (no CTA, source for the GIF)
-npm run gif           # → out/incomerank-hero.gif    (silent, the README header)
+npm run gif           # → out/incomerank-hero.gif    (silent)
 npm run studio        # live preview / scrub in the Remotion studio
-npm run still -- --frame=245   # one frame (frame 245 = the "you're top 18%" beat)
+npm run still -- --frame=245   # one frame (frame 245 = the "you're top 17%" beat)
 ```
 
-The published assets live in `../docs/assets/readme/`. After re-rendering, copy them:
+The social MP4 lives in `../docs/assets/readme/`. (The README's own picture is filmed from the site now, so the GIF
+doesn't go there any more.) After re-rendering, copy it:
 
 ```bash
-cp out/incomerank-hero.gif   ../docs/assets/readme/incomerank-header.gif   # header (no CTA)
 cp out/incomerank-social.mp4 ../docs/assets/readme/incomerank-demo.mp4     # social (CTA + sound)
 ```
 

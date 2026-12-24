@@ -2,7 +2,7 @@ import perspData from "../data/perspectives.json";
 import type { CountryData, Mode, WorldData } from "./types";
 import { toDailyIntl, toDailyNominal } from "./ppp";
 import { formatCurrency } from "./format";
-import { ordinal, formatPeople, type RevealData } from "./rank-copy";
+import { formatPeople, SURVEYED, type RevealData } from "./rank-copy";
 
 interface Country { name: string; median: number; pop: number; pl: number | null }
 const COUNTRIES = perspData as Country[]; // sorted by population, desc
@@ -15,7 +15,7 @@ const TIDY: Record<string, string> = {
   "Kyrgyz Republic": "Kyrgyzstan", "Syrian Arab Republic": "Syria", "Viet Nam": "Vietnam",
   "Gambia, The": "the Gambia", "West Bank and Gaza": "Palestine",
 };
-const tidy = (n: string) => TIDY[n] ?? n;
+export const tidy = (n: string) => TIDY[n] ?? n;
 const list = (names: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(names);
 
 // Iconic things, priced in nominal US$ (rough, ~2024; see SOURCES.md). Your income
@@ -49,16 +49,6 @@ function quantileAt(cdf: [number, number][], F: number): number {
   return cdf[lo][0];
 }
 
-function earnWorldMedianPhrase(fractionOfDay: number): string {
-  const h = fractionOfDay * 24;
-  if (h < 0.5) return "in minutes";
-  if (h < 1.5) return "before your morning coffee";
-  if (h < 4) return "by mid-morning";
-  if (h < 8) return "before lunch";
-  if (h < 16) return "by dinner";
-  return "in under a day";
-}
-
 /** Biggest countries whose populations sum to less than `target`, up to 4. */
 function countriesUnder(target: number): string[] {
   const out: string[] = [];
@@ -69,11 +59,6 @@ function countriesUnder(target: number): string[] {
   }
   return out;
 }
-
-const POOR = [
-  "Madagascar", "Malawi", "Burundi", "Mozambique", "Niger", "Ethiopia",
-  "Nepal", "Uganda", "Tanzania", "Rwanda", "Congo, Dem. Rep.",
-];
 
 /** A pile of data-grounded perspective lines, punchiest first. */
 export function buildPerspectives(
@@ -96,39 +81,37 @@ export function buildPerspectives(
   const gp = reveal.globalPercentile;
   const lp = reveal.localPercentile;
   const out: string[] = [];
+  const wm = quantileAt(cdf, 0.5);
 
-  // years a poor country's typical person would need to earn your year
-  for (const name of POOR) {
-    const c = COUNTRIES.find((x) => x.name === name);
-    const m = c ? cMed(c) : null;
-    if (c && m) {
-      const years = Math.round(daily / m);
-      if (years >= 4) { out.push(`someone in ${tidy(name)} would need ${years} years to make what you make in one.`); break; }
-    }
+  // under the middle: what's so, and who else it's so for.
+  if (reveal.globalTop > 50) {
+    out.push(`half the world lives on under $${Math.round(wm)} a day. you're one of them.`);
+    if (reveal.globalTop < 99.5) out.push(`if the world was 100 people, ${100 - gp} would have more than you.`);
+    if (reveal.localTop < 99.5 && reveal.localTop >= SURVEYED) out.push(`in ${tidy(country.name)}, ${100 - lp}% of people make more than you. on Earth, ${100 - gp}%.`);
+    return out;
   }
+
+  // billions, made tangible as named countries (population-based)
+  const names = countriesUnder(peopleBelow);
+  if (names.length >= 2) out.push(`add up ${list(names)}. more people than that live on less than you.`);
+
+  // ratio below : above
+  const ratio = Math.round(peopleBelow / peopleAbove);
+  if (ratio >= 3 && ratio < 10_000) out.push(`for every person who makes more than you, about ${ratio.toLocaleString("en-US")} make less.`);
 
   // countries out-earned (typical person)
   const meds = COUNTRIES.map(cMed);
   const total = meds.filter((m) => m != null).length;
   const n = meds.filter((m) => m != null && m < daily).length;
-  if (n === total && total > 0) out.push("you out-earn the average person in every single country.");
-  else if (n > 1) out.push(`you out-earn the average person in ${n} of ${total} countries.`);
-
-  // billions, made tangible as named countries (population-based)
-  const names = countriesUnder(peopleBelow);
-  if (names.length >= 2) out.push(`more people live on less than you than live in ${list(names)}. combined.`);
-
-  // ratio below : above
-  const ratio = Math.round(peopleBelow / peopleAbove);
-  if (ratio >= 3) out.push(`for every 1 person who out-earns you, about ${ratio.toLocaleString("en-US")} dont.`);
+  if (n === total && total > 0) out.push("the average person makes less than you in every single country.");
+  else if (n > 1) out.push(`the average person makes less than you in ${n} of ${total} countries.`);
 
   // stadium of 50,000 strangers
   const stadium = Math.round(50000 * (1 - reveal.globalTop / 100));
-  if (stadium >= 25000) out.push(`stick 50,000 random people in a stadium. you out-earn about ${stadium.toLocaleString("en-US")} of them.`);
+  if (stadium >= 25000 && stadium < 49_950) out.push(`of 50,000 people in a stadium, picked at random, about ${(Math.round(stadium / 100) * 100).toLocaleString("en-US")} live on less than you.`);
 
   // half the world reality check (in the current basis)
-  const wm = quantileAt(cdf, 0.5);
-  if (daily > wm * 1.6) out.push(`half the world lives on under $${Math.round(wm)} a day. you make that ${earnWorldMedianPhrase(wm / daily)}.`);
+  if (daily > wm * 1.6) out.push(`half the world lives on under $${Math.round(wm)} a day.`);
 
   // relatable goods (always travel-arbitrage: income at market FX ÷ a local price)
   if (country.fx) {
@@ -136,25 +119,26 @@ export function buildPerspectives(
     const small = GOODS_SMALL.map((g) => ({ g, c: monthlyUsd / g.usd })).find((x) => x.c >= 120 && x.c <= 400000);
     if (small) out.push(`your monthly pay is about ${niceCount(small.c)} ${small.g.label}.`);
     const big = GOODS_BIG.map((g) => ({ g, c: monthlyUsd / g.usd })).find((x) => x.c >= 1.5 && x.c <= 90);
-    if (big) out.push(`thats about ${Math.round(big.c)} ${big.g.label}. every month.`);
+    if (big) out.push(`that's about ${Math.round(big.c)} ${big.g.label}. every month.`);
   }
 
   // local × multiple in your own country (currency-invariant — always PPP)
   const ownMedian = COUNTRIES.find((c) => c.name === country.name)?.median;
-  if (ownMedian && dailyPpp / ownMedian >= 2) out.push(`thats about ${Math.round(dailyPpp / ownMedian)}x the typical income where you live.`);
+  if (ownMedian && dailyPpp / ownMedian >= 2) out.push(`that's about ${Math.round(dailyPpp / ownMedian).toLocaleString("en-US")}x the typical income where you live.`);
 
-  // world-of-100
-  out.push(`if the world was 100 people, ${gp} would have less than you.`);
+  // world-of-100. Percentiles stop at 1, so for the last few under that it wouldn't be true
+  const counts = reveal.globalTop < 99.5;
+  if (counts) out.push(`if the world was 100 people, ${gp} would have less than you.`);
 
   // local vs global flip (the thesis)
-  if (lp <= gp - 4) out.push(`at home youre ${ordinal(lp)}. on Earth, youre ${ordinal(gp)}. your feed lied to you.`);
-  else out.push(`in ${tidy(country.name)} youre ${ordinal(lp)}. on Earth, youre ${ordinal(gp)}.`);
+  if (lp <= gp - 4) out.push(`at home you make more than ${lp}% of people. on Earth, ${gp}%.`);
+  else if (counts && reveal.localTop < 99.5 && reveal.localTop >= SURVEYED) out.push(`in ${tidy(country.name)} you make more than ${lp}% of people. on Earth, ${gp}%.`);
 
   // the global top-1% line, in your own currency and current basis
   const t1 = quantileAt(cdf, 0.99);
   const t1Local = formatCurrency(useNom ? t1 * 365 * (country.fx as number) : t1 * 365 * country.ppp2021, country.currency);
   out.push(daily >= t1
-    ? `youre inside the global top 1%. it kicks in around ${t1Local} a year.`
+    ? `you're inside the global top 1%. it kicks in around ${t1Local} a year.`
     : `the global top 1% starts around ${t1Local} a year.`);
 
   return out;
@@ -167,9 +151,9 @@ export function globalPerspectives(world: WorldData, bucket: number): string[] {
   const out: string[] = [];
   out.push(`if the world was 100 people, ${Math.max(1, 100 - bucket)} would have less.`);
   const names = countriesUnder(peopleBelow);
-  if (names.length >= 2) out.push(`thats more people than live in ${list(names)}. combined.`);
+  if (names.length >= 2) out.push(`add up ${list(names)}. more people than that live on less than them.`);
   const ratio = Math.round(peopleBelow / peopleAbove);
-  if (ratio >= 3) out.push(`for every 1 person who out-earns them, about ${ratio.toLocaleString("en-US")} dont.`);
+  if (ratio >= 3) out.push(`for every person who makes more than them, about ${ratio.toLocaleString("en-US")} make less.`);
   out.push(`~${formatPeople(peopleBelow)} people live on less.`);
   return out;
 }
