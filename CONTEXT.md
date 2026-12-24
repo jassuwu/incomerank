@@ -37,7 +37,7 @@ The deliberate, disclosed framing of every result. Every known bias points upwar
 _Avoid_: exact, precise, accurate rank
 
 **Guess**:
-The user's bet on their own Global rank, placed before the Reveal by dragging or tapping a puck up the shaft and releasing to lock. Mandatory and frictionless — every Reveal carries a Guess, so every result shows a Gap.
+The user's bet on their own Global rank, placed before the Reveal by hanging a red lantern at the height they think they're at, and letting go of the grass. Mandatory and frictionless — every Reveal carries a Guess, so every result shows a Gap.
 _Avoid_: bet, prediction, estimate (Estimate is a different term here)
 
 **Gap**:
@@ -45,11 +45,19 @@ The distance between the Guess and the true Global rank — "how wrong you were,
 _Avoid_: difference, error, miss
 
 **Reveal**:
-The staged, animated result moment after the user submits — the headline rank counts up, then supporting lines stagger in. The product is built around this beat; it is not a static results screen.
+The Ride, from the grass up to the visitor's own height, and what they see from there: down at everyone under them, then up at the rest. The product is built around this beat; it is not a static results screen.
 _Avoid_: results page, output, dashboard
 
+**Evening**:
+The place the page turns into: a small planet at dusk where everyone alive hangs as many metres up as the dollars they make in a day. The scene is `src/ride/`; what a visitor does in it is the Ride. See [`docs/the-ride.md`](./docs/the-ride.md).
+_Avoid_: tower, shaft, elevator, lift (the old reveal)
+
+**Figure**:
+One of the 814,181 people drawn in the Evening. Each stands for 10,000 real ones and hangs at a real income. Only where it is over the ground and what it's doing are made up.
+_Avoid_: dot, avatar, NPC, character
+
 **Money shot**:
-The first viewport of the Reveal — the magnetic, screenshot-clean frame that carries the whole hook in one frame: the Global rank, the Local rank, the shaft with the YOU/GUESS marks, the Gap, the keep-going lure, a save/share affordance, and a one-line Estimate disclaimer. Pull depends on this frame; nothing that doesn't make the result more magnetic belongs in it. Distinct from the Share card (a generated image) and the OG image (the crawler artifact).
+The first viewport of the Reveal — the magnetic, screenshot-clean frame that carries the whole hook: "top 17%." over your own red shoes, with nearly everyone below them. The Gap, the Local rank, the share button and the Estimate disclaimer are on the paper that scrolls up over it. Pull depends on this frame; nothing that doesn't make the result more magnetic belongs in it. Distinct from the Share card (a generated image) and the OG image (the crawler artifact).
 _Avoid_: hero section, results header, above-the-fold
 
 **Go deeper**:

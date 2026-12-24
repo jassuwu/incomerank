@@ -4,7 +4,8 @@ import world from "../../data/world.json";
 import type { WorldData } from "../../lib/types";
 import { formatPeople } from "../../lib/rank-copy";
 import { globalPerspectives } from "../../lib/perspectives";
-import { towerFrame, incomeAtF, type TowerColors } from "../../lib/tower";
+import { incomeAt, type Cdf } from "../../lib/crowd";
+import { downFrom, viewSrc } from "../../lib/views";
 
 // One static page per global-rank bucket (1..99), each with its own OG image.
 export function getStaticPaths() {
@@ -16,34 +17,31 @@ const b = Number(bucket);
 const W = world as unknown as WorldData;
 const peopleLabel = formatPeople(W.worldPopulation * (1 - b / 100));
 const persp = globalPerspectives(W, b);
-const cdfNom = (world as any).cdfNom as [number, number][];
-const TC: TowerColors = { wall: "var(--color-line)", crowd: "var(--color-ink)", you: "var(--color-accent)", rich: "var(--color-muted)", ink: "var(--color-ink)", muted: "var(--color-muted)", guess: "var(--color-muted)", paper: "var(--color-paper)" };
-const tower = towerFrame(cdfNom, incomeAtF(cdfNom, 1 - b / 100), W.worldPopulation, TC);
+const view = downFrom(incomeAt(W.cdfNom as Cdf, 1 - b / 100));
 
 const title = `someone's in the global top ${b}% by income`;
 const description = `${persp[1] ?? `~${peopleLabel} people live on less.`} see where you stack up.`;
 ---
 
-<Layout title={title} description={description} ogImage={`/og/top-${b}.png`} canonical={`/r/${b}`}>
-  <main class="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-6 py-7">
-    <div class="flex items-center justify-between border-b border-line pb-3">
-      <span class="eyebrow">Income Rank</span>
-      <span class="eyebrow">A shared rank</span>
+<Layout title={title} description={description} ogImage={`/og/top-${b}.jpg`} canonical={`/r/${b}`}>
+  <!-- what they see from where they are -->
+  <section class="there">
+    <picture>
+      <source media="(orientation: portrait)" srcset={viewSrc(view, true)} />
+      <img src={viewSrc(view)} alt="everyone alive, seen from that height" fetchpriority="high" />
+    </picture>
+    <div class="words">
+      <p class="brand">income rank</p>
+      <p id="eyebrow" class="lead">someone's in the global</p>
+      <h1 class="display">top {b}%.</h1>
+      <p id="gap-line" class="gap" data-pop={W.worldPopulation} hidden></p>
     </div>
+    <a href="/" class="dare">can you guess yours?</a>
+  </section>
 
-    <div class="flex flex-1 flex-col justify-center py-10">
-      <p id="eyebrow" class="eyebrow">someone's in the</p>
-      <h1 class="display text-6xl leading-none sm:text-7xl">
-        top <span class="text-accent">{b}%</span>
-      </h1>
-      <p id="gap-line" class="mt-3 max-w-lg text-base leading-snug text-ink-soft" data-pop={W.worldPopulation} hidden></p>
-
-      <div class="mx-auto mt-8 w-full max-w-xs" aria-hidden="true">
-        <svg viewBox={tower.viewBox} preserveAspectRatio="xMidYMid meet" class="block h-auto w-full" style="aspect-ratio:232/300" set:html={tower.body} />
-      </div>
-      <p class="mt-3 text-center text-xs text-muted">income is altitude · <span class="text-accent">●</span> them, riding</p>
-
-      <blockquote class="display mt-8 max-w-lg border-l-2 border-accent pl-4 text-2xl leading-snug text-ink-soft">
+  <main class="paper">
+    <div class="mx-auto w-full max-w-xl px-6 pb-7">
+      <blockquote class="display max-w-lg border-l-2 border-accent pl-4 text-2xl leading-snug text-ink-soft">
         {persp[0]}
       </blockquote>
       <ul class="mt-6 max-w-lg list-disc space-y-2 pl-5 text-[0.95rem] leading-relaxed text-muted marker:text-accent">
@@ -55,29 +53,29 @@ const description = `${persp[1] ?? `~${peopleLabel} people live on less.`} see w
         Can you guess yours? <span aria-hidden="true">→</span>
       </a>
       <p class="mt-4 text-xs text-muted">an estimate from World Bank data. your income never leaves your device.</p>
-    </div>
 
-    <footer class="mt-8 flex items-center justify-between border-t border-line pt-4">
-      <span class="eyebrow">
-        made by <a href="https://jass.gg" target="_blank" rel="noopener" class="text-ink-soft transition hover:text-accent">jass</a>
-      </span>
-      <a
-        href="https://github.com/jassuwu/incomerank"
-        target="_blank"
-        rel="noopener"
-        class="eyebrow flex items-center gap-1.5 transition hover:text-accent"
-        aria-label="Source on GitHub"
-      >
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
-        </svg>
-        source
-      </a>
-    </footer>
+      <footer class="mt-8 flex items-center justify-between border-t border-line pt-4">
+        <span class="eyebrow">
+          made by <a href="https://jass.gg" target="_blank" rel="noopener" class="text-ink-soft transition hover:text-accent">jass</a>
+        </span>
+        <a
+          href="https://github.com/jassuwu/incomerank"
+          target="_blank"
+          rel="noopener"
+          class="eyebrow flex items-center gap-1.5 transition hover:text-accent"
+          aria-label="Source on GitHub"
+        >
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+          </svg>
+          source
+        </a>
+      </footer>
+    </div>
   </main>
 
   <script>
-    import { ordinal } from "../../lib/rank-copy";
+    import { formatPeople } from "../../lib/rank-copy";
     const p = new URLSearchParams(location.search);
     const l = Number(p.get("l"));
     const g = Number(p.get("g"));
@@ -87,18 +85,36 @@ const description = `${persp[1] ?? `~${peopleLabel} people live on less.`} see w
     const gapEl = document.getElementById("gap-line") as HTMLElement | null;
     if (gapEl && g >= 1 && g <= 99 && bucket >= 1 && bucket <= 99 && Math.abs(g - bucket) >= 2) {
       const pop = Number(gapEl.dataset.pop || "0");
-      const diff = Math.round((pop * Math.abs(g - bucket)) / 100).toLocaleString("en-US");
-      const dir = bucket < g ? "richer" : "poorer";
+      const diff = formatPeople((pop * Math.abs(g - bucket)) / 100);
       const eb = document.getElementById("eyebrow");
       if (eb) eb.textContent = `they guessed top ${g}%, but they're`;
-      gapEl.innerHTML = `off by <b class="text-ink">${diff} people</b>. way ${dir} than they thought. think you can beat that?`;
+      gapEl.innerHTML = `off by <b>${diff} people</b>.`;
       gapEl.hidden = false;
     }
 
     if (l >= 1 && l <= 99 && bucket >= 1 && bucket <= 99) {
       const el = document.getElementById("contrast")!;
-      el.textContent = `At home they're ${ordinal(l)} · on Earth, ${ordinal(100 - bucket)}.`;
+      el.textContent = `at home they make more than ${l}% of people. on Earth, ${100 - bucket}%.`;
       el.hidden = false;
     }
   </script>
 </Layout>
+
+<style>
+  .there { position: relative; height: calc(100svh - 2.4rem); min-height: 30rem; overflow: hidden; background: #1b1838; color: #fff4e3; }
+  .there img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+  .there picture::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 70% at 0% 0%, #090b10e0, #090b1080 45%, transparent 75%), linear-gradient(transparent 80%, #090b1099); }
+  .words { position: absolute; inset: 0 0 auto; padding: 1.75rem 1.5rem 0; max-width: 60rem; margin-inline: auto; }
+  .brand { font-size: 0.78rem; font-weight: 600; opacity: 0.8; }
+  .lead { margin-top: clamp(1.6rem, 6svh, 4rem); font-size: clamp(1.05rem, 2.6vw, 1.4rem); }
+  .words h1 { font-size: clamp(5rem, 23vw, 12rem); line-height: 0.86; letter-spacing: -0.045em; margin-top: 0.4rem; white-space: nowrap; text-shadow: 0 2px 30px #090b1080; }
+  .gap { margin-top: 1.4rem; max-width: 26rem; line-height: 1.45; text-shadow: 0 1px 12px #090b10; }
+  .gap[hidden] { display: none; }
+  .dare { position: absolute; left: 50%; bottom: 3.4rem; transform: translateX(-50%); white-space: nowrap; border-radius: 9999px; background: var(--color-paper); color: var(--color-ink); padding: 0.9rem 1.7rem; font-weight: 600; box-shadow: 0 8px 34px #090b1066; transition: background 0.2s ease; }
+  .dare:hover { background: #fff; }
+  .dare:focus-visible { outline: 3px solid #fff4e3; outline-offset: 3px; }
+  .paper { position: relative; z-index: 1; margin-top: -2.4rem; padding-top: 3rem; }
+  /* the torn strip, and the whole sheet under it */
+  .paper::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 3.1rem; background: var(--color-paper); -webkit-mask: var(--torn); mask: var(--torn); }
+  .paper::after { content: ""; position: absolute; z-index: -2; inset: 3rem 0 0; background: var(--color-paper); }
+</style>

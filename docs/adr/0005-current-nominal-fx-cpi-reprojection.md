@@ -58,7 +58,8 @@ New build input: `FP.CPI.TOTL` alongside `PA.NUS.FCRF`, fetched over 2021–late
 
 - Ranks shift, mostly small and always toward honesty: weak-currency countries (India,
   Japan) rank slightly lower in US$; the US distribution inflates ~16% into 2024 dollars.
-  Headline example: ₹50,000/mo **16% → ~18%**.
+  Headline example: ₹50,000/mo **16% → ~18%**. (~17% since [ADR-0006](./0006-redenominated-currencies.md)
+  fixed seven countries' prices; the split above is now 155 reported · 10 implied · 1 us-only.)
 - `fxYear` and `cpiRatio` are stored per country for transparency; `world.json` records the
   nominal-basis formula.
 - The README caption and the Remotion demo still show the old 16% and need a synchronized

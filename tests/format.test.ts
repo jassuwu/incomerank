@@ -22,6 +22,8 @@ test("parseAmount rejects junk and zero", () => {
   expect(parseAmount("abc")).toBeNull();
   expect(parseAmount(".")).toBeNull();
   expect(parseAmount("0")).toBeNull();
+  for (const s of ["-5", "₹-500", "- 72,000", "−3", "50-60k", "1e30", "1 or 2"]) expect(parseAmount(s)).toBeNull();
+  expect(parseAmount("5000/-")).toBe(5000); expect(parseAmount("rs 5000")).toBe(5000);
   expect(parseAmount(null)).toBeNull();
 });
 

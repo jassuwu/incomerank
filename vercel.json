@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [{ "source": "/og/:card(default|top-\\d+).png", "destination": "/og/:card.jpg", "permanent": true }],
+  "headers": [{ "source": "/evening/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }]
+}

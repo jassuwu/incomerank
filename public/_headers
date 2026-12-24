@@ -1,0 +1,5 @@
+# built files carry their own hash in the name, so they never change
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/evening/*
+  Cache-Control: public, max-age=86400

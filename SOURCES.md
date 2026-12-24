@@ -47,6 +47,7 @@ All fetched in `scripts/build-data.ts` (the `SRC` object), cached under
 | **PPP conversion factors** (2021) | World Bank PIP (ICP price surveys) | [`pip/v1/aux?table=ppp`](https://api.worldbank.org/pip/v1/aux?table=ppp&format=json) | CC BY 4.0 |
 | **Population** (weights) | World Bank Open Data (source: UN Population Division) | [`SP.POP.TOTL`](https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?mrv=1&per_page=400&format=json) | CC BY 4.0 |
 | **Official exchange rate** (2021–latest, market-FX basis) | World Bank Open Data (source: IMF IFS) | [`PA.NUS.FCRF`](https://api.worldbank.org/v2/country/all/indicator/PA.NUS.FCRF?date=2021:2025&per_page=20000&format=json) | CC BY 4.0 |
+| **Corrections to the two rows above** for seven countries ([ADR-0006](./docs/adr/0006-redenominated-currencies.md)) | World Bank Open Data | [`PA.NUS.PRVT.PP`](https://api.worldbank.org/v2/country/BLR;SLE;MRT;HRV;ZWE/indicator/PA.NUS.PRVT.PP?date=2021&format=json) · [`PA.NUS.ATLS`](https://api.worldbank.org/v2/country/IRN;ZWE/indicator/PA.NUS.ATLS?date=2021:2023&format=json) | CC BY 4.0 |
 | **Consumer price index** (2021→latest re-projection) | World Bank Open Data | [`FP.CPI.TOTL`](https://api.worldbank.org/v2/country/all/indicator/FP.CPI.TOTL?date=2021:2025&per_page=20000&format=json) | CC BY 4.0 |
 | **Country names / ISO / region** | World Bank Open Data | [`/v2/country`](https://api.worldbank.org/v2/country?per_page=400&format=json) | CC BY 4.0 |
 | **Currency codes** (labels only — not rank-affecting) | REST Countries (community-run) | [`/v3.1/all?fields=cca3,currencies`](https://restcountries.com/v3.1/all?fields=cca3,currencies) | MPL-2.0 (project) |
@@ -58,6 +59,25 @@ each 2021-PPP curve is inflated by its CPI since 2021 and converted at the curre
 where a country's CPI is missing (e.g. Argentina) the inflation is inferred from its
 currency's depreciation via relative PPP. So "2021" labels the PPP/price base, not the
 exchange-rate vintage. (See [ADR-0005](./docs/adr/0005-current-nominal-fx-cpi-reprojection.md).)
+
+**Currencies that changed.** PIP keeps some countries' PPP factor in money that has since been
+redenominated or replaced, while the exchange rate is in the new one. Until 2026-12-24 that put seven
+countries at absurd places on the market-rate curve. The fixes, read on 2026-12-24, are in
+`CURRENCY_FIXES` in `scripts/build-data.ts`:
+
+| Country | What changed | PIP `ppp2021` | World Bank's own figure | Price level, before → now |
+|---|---|---|---|---|
+| Belarus | 1 new rouble = 10,000 old (2016) | 7395.86 | 0.739586 | 2,916 → 0.2916 |
+| Sierra Leone | 1 new leone = 1,000 old (2022) | 3170.73 | 3.17073 | 279.5 → 0.2795 |
+| Mauritania | 1 new ouguiya = 10 old (2018) | 121.16 | 12.1160 | 3.817 → 0.3817 |
+| Croatia | 1 euro = 7.5345 kuna (2023) | 3.6361 | 0.4806 | 4.846 → 0.6432 |
+| Zimbabwe | PIP's figure is in US dollars, so incomes are asked for in dollars | 0.6442 | 0.0289888 ÷ 0.044997 = 0.6442 | 0.0004 → 0.7460 |
+| Iran | official rate of 42,000 replaced by the World Bank's 353,510 (2023) | 48021 | 48,021 (agrees) | 2.372 → 0.2818 |
+| Venezuela | can't be priced: no World Bank PPP, and a survey from 2006 | 15,517,700,000 | none | 8,536 → none |
+
+Venezuela is still on the PPP curve. Like Myanmar, Guinea, Turkmenistan and the West Bank and Gaza, it
+isn't on the market-rate one, which covers 7.81 billion people. The build now stops if a price level falls outside
+0.2 to 1.6, or a median above $200 a day, without a written reason.
 
 ---
 

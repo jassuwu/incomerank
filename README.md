@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  Enter what you make, ride the elevator with no top floor, and see exactly where
-  your income lands against everyone on Earth.
+  type what you make, guess where that puts you among everyone alive, and go up past
+  the ones you didn't think were under you.
 </p>
 
 <p align="center">
@@ -18,13 +18,13 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/readme/incomerank-header-poster.png">
-    <img alt="Income Rank rides your income up a log-scale column of everyone on Earth, lands on your global percentile, then keeps climbing past creators, athletes and billionaires from around the world all the way to Elon Musk." src="docs/assets/readme/incomerank-header.gif?v=7" width="900">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/readme/incomerank-header-poster.jpg">
+    <img alt="Somebody types what they make and the page turns into dusk, with everyone alive hanging in the air, each with a lamp. They put a red lantern where they think they are. Then every lamp goes out at once and they are pulled up to where they really are: 6.8 billion people make less than you. They drag themselves further up, until all of them are one light and there is one car left." src="docs/assets/readme/incomerank-header.webp" width="900">
   </picture>
 </p>
 
 <p align="center">
-  <em>₹50,000/month is the global top 18% — and Elon Musk earns 69&nbsp;million&times; that <strong>every day</strong>.</em>
+  <em>₹50,000 a month is the top 17% of everyone alive, 19.6 metres up. Elon Musk is 1.36 million kilometres up.</em>
 </p>
 
 Your income never touches a server. Every ranking runs **client-side** in your
@@ -36,9 +36,9 @@ browser against a static, pre-baked World Bank distribution.
 2. It's converted to US dollars at market exchange rates (`income ÷ 365 ÷ FX`).
 3. That value is looked up in a population-weighted **world** income distribution
    (your global rank) and in your **country's** distribution (your local rank).
-4. You **guess** where you think you land, then a staged reveal climbs to the truth —
-   the **gap** between your guess and reality ("off by a billion people") is the
-   hook — and a privacy-safe card/link lets you share it (your rank, never your income).
+4. You **guess** where you think you land, then you get pulled to where you really do. The
+   **gap** ("you were 2.7 billion people off") is the point. The card and the link you
+   can share carry your rank, never your income.
 
 Every result is a deliberately-labelled **estimate**, and every known bias points
 upward (individual-vs-household, gross-vs-net, whole-population denominator). The
@@ -46,26 +46,34 @@ methodology and its limits are disclosed in-product behind "how this works" and 
 full in [`SOURCES.md`](./SOURCES.md), [`CONTEXT.md`](./CONTEXT.md) and
 [`docs/adr/`](./docs/adr).
 
-## The Reveal
+## The ride
 
-The hero is **ASCENT** — income as altitude on a log axis. Everyone on Earth is a
-column of dots, densest at the bottom (billions on a few dollars a day) thinning to
-a lonely thread in the rich tail. First you **guess** your own rank by dragging a puck
-up the shaft and hitting *open the doors*; then you ride a glass car *up* the shaft to where you
-actually land — your guess left behind as a marker, the distance to it the whole
-point. The world scrolls past; floors are income landmarks (the poverty line, the
-median person, the global top 1%). Past your own floor you can keep climbing —
-flying past Shah Rukh Khan, BTS, Ronaldo and Mukesh Ambani, all the way to the
-ceiling, Elon Musk. A procedural Web-Audio
-ratchet ticks per notch of travel and machine-guns with speed; a thunk + chime
-marks each landing. One pure geometry (`src/lib/tower.ts`) drives the live reveal,
-the static `/r/N` share pages, the OG cards and this README's header alike.
+you type a number and the sun goes down behind the page. it's evening, and everyone alive is in it.
+
+- **a dollar a day is a metre.** everybody hangs in the air as many metres up as the dollars they make in a day.
+  no log axis. half the world is within four metres of the grass.
+- **one figure is 10,000 people**, so 814,181 of them are everyone. none are left out. far away a figure is only its
+  light, and it's the same light they were holding up close.
+- **there are no stars.** every light is somebody. after the last 10,000 people, one light is one person, and there's
+  a lot of dark in between. it goes past the moon.
+- **red is you.** the lantern you hang for your guess, and your shoes.
+
+you say where you think you are, everything stops, the lights go out, and you're where you really are. from there you can
+drag yourself up as far as you like and watch how many people are under you, touch somebody to see where they live and
+what they make, or let it take you all the way to the richest person there is.
+
+where somebody is over the ground, and what they're doing, is made up. how high they hang never is, and neither is which country they're from. what
+somebody is doing has nothing to do with what they make, and nobody has a real face, the famous ones included.
+
+it's all drawn and played by code: no video, no recordings, no 3d library. the figures are modelled in code too and
+baked to one file. with less motion turned on it's stills that wait for you, and with no webgl2 it's pictures. the plan
+and the rules are in [`docs/the-ride.md`](./docs/the-ride.md).
 
 ## The Data
 
 The displayed rank is **market exchange rate** US dollars per day — the simple
 "your salary in dollars vs everyone else's" comparison, with no cost-of-living
-adjustment. It covers **165 countries / ~7.9 billion people** (every country with a
+adjustment. It covers **165 countries / ~7.8 billion people** (every country with a
 current exchange rate). The world curve is a population-weighted mixture of per-country
 distributions built from the **World Bank Poverty & Inequality Platform (PIP)** —
 household surveys that count everyone, not just the people who file tax —
@@ -78,9 +86,9 @@ Full provenance, licences, vintages and the independent verification table are i
 ## Stack
 
 - **Astro 6** (`output: 'static'`) + **Tailwind v4** (`@tailwindcss/vite`), TypeScript, Bun.
-- The calculator is a plain `<script>` (no framework island) — near-zero shipped JS.
-- Data baked to static JSON from World Bank PIP; sound is procedural Web Audio (no assets).
-- Share/OG cards pre-rendered at build with **satori + resvg** (path-based `/r/N`).
+- The page is a plain `<script>`, no framework. The scene is WebGL2 by hand (`src/ride/`), loaded once you touch the form.
+- Data baked to static JSON from World Bank PIP; sound is procedural Web Audio (`src/lib/evening.ts`, no assets).
+- Share/OG cards pre-rendered at build with **satori + resvg + sharp** (path-based `/r/N`), on views out of the scene.
 - Deploys to **Cloudflare Workers Static Assets** (no adapter — [ADR-0002](./docs/adr/0002-static-cloudflare-path-based-og.md)).
 
 ## Commands
@@ -90,6 +98,7 @@ bun install
 bun run dev      # local dev server
 bun run data     # rebuild data JSON from World Bank sources (network; cached)
 bun run og       # pre-render OG share cards → public/og/
+bun run stills   # redraw public/evening/ out of the scene (macOS, after changing how it looks)
 bun run build    # bun run og && astro build  →  dist/
 bun run preview  # serve the production build
 bun test         # unit tests for the ranking / parse / copy logic
@@ -114,24 +123,9 @@ Generated data (`src/data/`, `public/data/`) is committed so the site builds off
 
 ## The Demo
 
-The header GIF and the social MP4 are rendered with **Remotion** in
-[`remotion/`](./remotion) — a deterministic React composition that reuses the site's
-real `tower.ts` geometry and re-synthesizes `sound.ts`'s exact ratchet/landing
-voices, so the demo ranks `₹50,000/mo` and sounds exactly like the live site. It
-renders two cuts: a silent, CTA-free GIF (the header) and a social MP4 that adds a
-call-to-action end card and the sound.
-
-```bash
-cd remotion
-npm install
-npm run render          # audio + both cuts + the GIF, end to end
-# …or individually:
-bun run audio           # synthesize the soundtrack → public/soundtrack.wav
-npm run render:social   # → out/incomerank-social.mp4  (CTA + sound, for socials)
-npm run render:hero     # → out/incomerank-hero.mp4    (no CTA, source for the GIF)
-npm run gif             # → out/incomerank-hero.gif    (silent, the README header)
-npm run studio          # iterate live in the Remotion studio
-```
+The picture at the top is the ride itself, filmed. [`remotion/`](./remotion) still renders the older demo, from
+before there was a ride: a silent GIF and a social MP4 of a log-scale column of everyone on Earth. It needs
+`tower.ts` and `sound.ts`. The site only takes the famous names out of the first one now, and nothing out of the second.
 
 ## Attribution
 

@@ -11,6 +11,9 @@ test("formatTopPercent labels", () => {
   expect(formatTopPercent(0.72)).toBe("0.7%");
   expect(formatTopPercent(0.04)).toBe("0.1%");
   expect(formatTopPercent(52)).toBe("52%");
+  expect(formatTopPercent(99.4)).toBe("99%");
+  expect(formatTopPercent(99.79)).toBe("99.8%");
+  expect(formatTopPercent(100)).toBe("99.9%");
 });
 
 test("bucket + percentile clamp to 1..99", () => {

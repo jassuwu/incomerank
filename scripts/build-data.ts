@@ -46,15 +46,59 @@ const CORE5: Record<string, { currency: string; period: "annual" | "monthly" }> 
   BRA: { currency: "BRL", period: "monthly" },
 };
 
+// ── Currencies that changed under the data (ADR-0006) ────────────────────────
+// PIP's ppp2021 is in whatever money the country used when PIP last converted its
+// surveys. FX and CPI are in the money it uses now. Where those differ, the price
+// level is wrong by the redenomination, and so is everyone's rank there. WDI
+// publishes the same ICP factor (PA.NUS.PRVT.PP, 2021) in today's money, which is
+// what settles each of these. All World Bank figures read on 2026-12-24.
+export type CurrencyFix = {
+  /** Old units in one new unit. PIP's ppp2021 is divided by it. */
+  per?: number;
+  /** PIP's ppp2021 is already in US dollars, so the country is priced and asked in them. */
+  usd?: true;
+  /** Exchange rate to use in place of PA.NUS.FCRF, by year. */
+  rate?: [year: number, lcuPerUsd: number];
+  /** No public series prices it. Treated as a country with no exchange rate. */
+  unpriced?: true;
+  why: string;
+};
+export const CURRENCY_FIXES: Record<string, CurrencyFix> = {
+  BLR: { per: 10_000, why: "1 new rouble = 10,000 old, 1 July 2016. PIP 7395.86, WDI PA.NUS.PRVT.PP 0.739586." },
+  SLE: { per: 1_000, why: "1 new leone = 1,000 old, 1 July 2022. PIP 3170.73, WDI 3.17073." },
+  MRT: { per: 10, why: "1 new ouguiya = 10 old, 1 January 2018. PIP 121.16, WDI 12.1160." },
+  HRV: { per: 7.5345, why: "1 euro = 7.53450 kuna, 1 January 2023 (Council Regulation (EU) 2022/1208). PIP 3.6361 / 7.5345 = 0.4826, WDI 0.4806." },
+  ZWE: { usd: true, why: "PIP's 0.6442 is US dollars: WDI's PPP (0.0289888) over WDI's own dollar rate (PA.NUS.ATLS, 0.044997) is 0.6442. FCRF reads 3,509, 3,266 and 26.6 for 2023 to 2025, across a change of currency." },
+  IRN: { rate: [2023, 353_510.13], why: "FCRF is the 42,000 official rate. At it the median person makes 1.7x GDP per head. The World Bank's own dollar figures for Iran use PA.NUS.ATLS, 353,510 in 2023." },
+  VEN: { unpriced: true, why: "PIP's 15,517,700,000 is not a price in any bolivar, WDI has no PPP for Venezuela, and the survey is from 2006." },
+};
+
+// The check that would have caught all seven. A price level outside the band needs
+// a written reason, and nobody's typical person makes $200 a day.
+export const PRICE_LEVEL_BAND: [number, number] = [0.2, 1.6];
+export const MEDIAN_CEILING = 200; // US$ a day. Luxembourg and Switzerland are the highest, near $105.
+export const ODD_PRICE_LEVELS: Record<string, string> = {
+  SSD: "South Sudan, 0.13. The pound fell sevenfold from 2021 to 2024 and reported CPI rose 1.8x. Same currency on both sides, and nothing public says which series is wrong, so it stands.",
+};
+/** Why a country's price can't be right, or null if it can. `median` is 2021 intl$ a day. */
+export function implausible(iso: string, priceLevel: number | null, median: number): string | null {
+  if (priceLevel == null) return null;
+  const [lo, hi] = PRICE_LEVEL_BAND;
+  if ((priceLevel < lo || priceLevel > hi) && !ODD_PRICE_LEVELS[iso]) return `${iso}: price level ${priceLevel} is outside ${lo} to ${hi}`;
+  if (median * priceLevel > MEDIAN_CEILING) return `${iso}: a median of $${Math.round(median * priceLevel)} a day`;
+  return null;
+}
+
 // Tail handling. Survey data is reliable through the upper-middle but top-codes
 // the rich, so we fit a Pareto on [FIT_LO, TAIL_START] and extrapolate above it.
-const TAIL_START = 0.9; // CDF fraction where the Pareto tail takes over
+export const TAIL_START = 0.9; // CDF fraction where the Pareto tail takes over
+export const LOWER = [0.01, 0.05, 0.1, 0.25]; // where.json's points under the median. src/lib/where.ts has the same four
 const FIT_LO = 0.7; //     fit α on the well-measured [0.70, 0.90] band
 // Global top-tail Pareto-Lorenz α ≈ 2 (WID / GWWC). Floor the per-country fit
 // so a few fat-tailed surveys don't dominate the pooled extreme tail.
 const ALPHA_CLAMP: [number, number] = [1.8, 3.2];
 
-const round = (n: number, sig = 4) => (n === 0 || !isFinite(n) ? 0 : Number(n.toPrecision(sig)));
+export const round = (n: number, sig = 4) => (n === 0 || !isFinite(n) ? 0 : Number(n.toPrecision(sig)));
 
 // ── WID-calibrated extreme tail ──────────────────────────────────────────────
 // Above ~p99, household surveys top-code the rich, so the pooled mixture's tail is
@@ -82,7 +126,7 @@ function widTailF(x: number, x99: number): number {
 }
 
 /** Splice the WID tail onto a mixture CDF above its 99th percentile. */
-function spliceWidTail(cdf: [number, number][]): [number, number][] {
+export function spliceWidTail(cdf: [number, number][]): [number, number][] {
   let x99 = cdf[cdf.length - 1][0];
   for (let i = 1; i < cdf.length; i++) {
     if (cdf[i][1] >= 0.99) {
@@ -117,7 +161,7 @@ async function fetchCached(url: string, name: string): Promise<string> {
 
 // ── A country's distribution: ascending support points (welfare, F) up to
 //    TAIL_START, plus a Pareto tail {xmin, alpha} governing above it. ────────
-type Dist = { supW: number[]; supF: number[]; xmin: number; alpha: number };
+export type Dist = { supW: number[]; supF: number[]; xmin: number; alpha: number };
 
 /** Fit Pareto α via OLS of ln(1−F) on ln(w) over the fit band; α = −slope. */
 function fitAlpha(pts: { w: number; F: number }[]): number {
@@ -144,7 +188,7 @@ function buildDist(pts: { w: number; F: number }[]): Dist {
 }
 
 /** F(x) for a Dist: empirical below xmin, Pareto above. */
-function distAt(d: Dist, x: number): number {
+export function distAt(d: Dist, x: number): number {
   if (x >= d.xmin) return 1 - (1 - TAIL_START) * Math.pow(d.xmin / x, d.alpha);
   if (x <= d.supW[0]) return d.supF[0] * (x / d.supW[0]); // toward 0 at x→0
   return interp(d.supW, d.supF, x);
@@ -184,6 +228,8 @@ async function main() {
   const ppp = new Map<string, number>();
   for (const r of JSON.parse(pppJson) as any[])
     if (r.year === "2021" && r.data_level === "national" && r.value != null) ppp.set(r.country_code, r.value);
+  // into the money `fx` is in (ADR-0006)
+  for (const [cc, fix] of Object.entries(CURRENCY_FIXES)) if (fix.per && ppp.has(cc)) ppp.set(cc, ppp.get(cc)! / fix.per);
 
   const pop = new Map<string, number>();
   for (const r of (JSON.parse(popJson)[1] ?? []) as any[]) if (r.value != null) pop.set(r.countryiso3code, r.value);
@@ -219,7 +265,11 @@ async function main() {
   type Basis = { fx: number; fxYear: number; cpiRatio: number; cpiSrc: string; pl: number };
   const basisFor = (cc: string): Basis | null => {
     const factor = ppp.get(cc); if (!factor) return null;
-    const fm = fxBy.get(cc), cm = cpiBy.get(cc);
+    const fix = CURRENCY_FIXES[cc];
+    if (fix?.unpriced) return null;
+    // priced in dollars: no exchange rate to apply, and the missing-CPI rule below gives US inflation
+    if (fix?.usd) return { fx: 1, fxYear: usY, cpiRatio: usCpiRatio, cpiSrc: "implied", pl: factor * usCpiRatio };
+    const fm = fix?.rate ? new Map([fix.rate]) : fxBy.get(cc), cm = cpiBy.get(cc);
     const fx2021 = fm?.get(2021) ?? null;
     const fyr = latestYear(fm);
     if (fyr != null) {
@@ -297,7 +347,7 @@ async function main() {
   const index: any[] = [];
   // {name, median daily intl$, population, price level} per country — perspectives.
   const persp: { name: string; median: number; pop: number; pl: number | null }[] = [];
-  // compact percentile anchors per country — powers "where you'd be rich".
+  // compact percentile anchors per country — powers "where you'd be rich". `a` from the median up, `b` below it.
   const whereData: any[] = [];
   let nFiles = 0;
 
@@ -321,6 +371,8 @@ async function main() {
     // re-express this country's 2021-PPP distribution in CURRENT nominal market-FX US$.
     const basis = basisFor(cc);
     const plc = basis ? basis.pl : null;
+    const wrong = implausible(cc, plc, quantile(dist, 0.5));
+    if (wrong) throw new Error(`${wrong}. Is ppp2021 in the currency fx is in? See CURRENCY_FIXES.`);
     if (basis) basisStats.set(basis.cpiSrc, (basisStats.get(basis.cpiSrc) ?? 0) + 1);
     countries.push({ cc, dist, w: cpop, pl: plc });
     worldPop += cpop;
@@ -328,12 +380,13 @@ async function main() {
     whereData.push({
       name: meta.name, iso2: meta.iso2, pop: cpop,
       a: [0.5, 0.75, 0.9, 0.95, 0.99].map((f) => round(quantile(dist, f), 3)),
+      b: LOWER.map((f) => round(quantile(dist, f), 3)),
       xmin: round(dist.xmin, 3), alpha: round(dist.alpha, 3),
       pl: plc != null ? round(plc, 3) : null,
     });
 
     // serialize selectable countries (need currency + ppp to take input)
-    const cur = CORE5[cc]?.currency ?? currency.get(cc);
+    const cur = CORE5[cc]?.currency ?? (CURRENCY_FIXES[cc]?.usd ? "USD" : currency.get(cc));
     const factor = ppp.get(cc);
     if (cur && factor) {
       const distOut = Array.from({ length: 99 }, (_, k) => round(quantile(dist, (k + 1) / 100), 4));
@@ -493,4 +546,4 @@ async function verify() {
   }
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (import.meta.main) main().catch((e) => { console.error(e); process.exit(1); });

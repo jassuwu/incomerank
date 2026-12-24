@@ -36,3 +36,11 @@ test("global (shared bucket) perspectives", () => {
   expect(lines.some((l) => l.includes("93"))).toBe(true);
   console.log("\nshared /r/7:\n  " + lines.join("\n  "));
 });
+
+test("the lines stay true at both ends", () => {
+  const poor = buildPerspectives(world as any, ind as any, 300, computeReveal(world as any, ind as any, 300, "nominal"), "nominal"), rich = buildPerspectives(world as any, usa as any, 9e9, computeReveal(world as any, usa as any, 9e9, "nominal"), "nominal");
+  for (const l of [...poor, ...rich]) { expect(l).not.toMatch(/, 1 would|than 1% of|99,999/); }
+  expect(poor.join(" ")).not.toMatch(/less than you|out-earn|top 1%/); // nobody down there wants to hear who's under them
+  expect(poor.length).toBeGreaterThan(0); expect(rich.length).toBeGreaterThan(2); sane(poor); sane(rich);
+  console.log("\npoor:\n  " + poor.join("\n  ") + "\nrich:\n  " + rich.join("\n  "));
+});

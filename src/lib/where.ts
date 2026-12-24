@@ -1,11 +1,13 @@
 import whereData from "../data/where.json";
 import type { CountryData } from "./types";
 import { toDailyIntl, toDailyNominal } from "./ppp";
+import { localTopPercent } from "./percentile";
 
-interface WEntry { name: string; iso2: string; pop: number; a: number[]; xmin: number; alpha: number; pl: number | null }
+interface WEntry { name: string; iso2: string; pop: number; a: number[]; b?: number[]; xmin: number; alpha: number; pl: number | null }
 const W = whereData as WEntry[];
 const TAIL_START = 0.9;
 const ANCHOR_F = [0.5, 0.75, 0.9, 0.95, 0.99];
+const LOWER_F = [0.01, 0.05, 0.1, 0.25];
 
 export type WhereMode = "ppp" | "nominal";
 
@@ -42,7 +44,10 @@ function topIn(e: WEntry, value: number, scale: number): number {
   if (value >= xmin) {
     top = (1 - TAIL_START) * Math.pow(xmin / value, e.alpha) * 100; // Pareto above p90
   } else if (value <= e.a[0] * scale) {
-    top = 100 - (value / (e.a[0] * scale)) * 50;
+    // nobody lives on nothing, so from nought to the poorest hundredth there's hardly anyone
+    const at: [number, number][] = [[0, 0], ...(e.b ?? []).map((d, i): [number, number] => [d * scale, LOWER_F[i]]), [e.a[0] * scale, 0.5]];
+    const i = Math.max(1, at.findIndex(([d]) => value <= d)), [lo, f0] = at[i - 1], [hi, f1] = at[i];
+    top = (1 - (f0 + ((value - lo) / (hi - lo)) * (f1 - f0))) * 100;
   } else {
     top = 50;
     for (let i = 0; i < 2; i++) {
@@ -79,13 +84,16 @@ export function whereYoudRank(country: CountryData, amount: number, mode: WhereM
   const userVal = nominal ? dailyNom! : dailyPpp;
   const rank = (e: WEntry) => topIn(e, userVal, nominal ? (e.pl as number) : 1);
 
+  // your own country is the one number you've already been given, so it's worked out the same way
+  const home = localTopPercent(country, dailyPpp);
+
   const set = new Set(NOTABLE);
   set.add(country.iso2);
   const all: WhereRow[] = [];
   for (const iso2 of set) {
     const e = W.find((x) => x.iso2 === iso2);
     if (!e || (nominal && e.pl == null)) continue;
-    all.push({ name: short(e.name), flag: flag(iso2), top: rank(e), iso2 });
+    all.push({ name: short(e.name), flag: flag(iso2), top: iso2 === country.iso2 ? home : rank(e), iso2 });
   }
   // show the whole curated atlas + home, where-you're-richest (lowest top %) first
   const rows = all.sort((a, b) => a.top - b.top);
