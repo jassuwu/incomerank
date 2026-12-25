@@ -202,7 +202,8 @@ export class Renderer {
     if (!this.sheet) return; const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE7); const { w, h } = this.sheet;
     if (this.was && this.was.w === w && this.was.h === h) { gl.bindTexture(gl.TEXTURE_2D, this.was.t); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); return; }
     if (this.was) gl.deleteTexture(this.was.t); this.was = { t: gl.createTexture()!, w, h }; gl.bindTexture(gl.TEXTURE_2D, this.was.t);
-    gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+    /* RGB: the canvas has no alpha to copy, and asked for it Chrome copies nothing */
+    gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, w, h, 0); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
   }
   /** one picture at a size of its own, that never touches the canvas. Rows from the top, RGBA */
   still(v: View, w: number, h: number): Uint8ClampedArray {
