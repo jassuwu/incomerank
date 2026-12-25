@@ -206,7 +206,8 @@ export class Pictures {
   /** All of them, a few a step. A step that hands back true is as much as the GPU should be given before the next frame */
   *take(u: Unpacked): Generator<boolean> {
     const { gl, forms } = this.st, N = SIDES.length, kinds = this.kinds, reach = new Float32Array(64 * N * REACH); for (const _ of reaches(u, kinds, reach)) yield false;
-    const p = plan(kinds, reach, gl.getParameter(gl.MAX_TEXTURE_SIZE)); yield false;
+    const widest: number | null = gl.getParameter(gl.MAX_TEXTURE_SIZE); if (!widest) return; // a card that has just been taken away says nothing here, and then `plan` looked for a place narrow enough for ever, and the page with it
+    const p = plan(kinds, reach, widest); yield false;
     const near = (t: WebGLTexture, how: number = gl.NEAREST) => { for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, q === gl.TEXTURE_MIN_FILTER ? how : gl.NEAREST); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); return t; }, fresh = () => { const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); return t; };
     const pics = fresh(); gl.texStorage2D(gl.TEXTURE_2D, SIZES, gl.R32UI, p.w, p.h); near(pics, gl.NEAREST_MIPMAP_NEAREST); if (this.cells) gl.deleteTexture(this.cells); this.cells = fresh(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32UI, N + 2, 64, 0, gl.RGBA_INTEGER, gl.UNSIGNED_INT, this.table(p)); near(this.cells); yield true;
     /* the paper: what is there, twice over, and how deep */

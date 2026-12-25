@@ -167,7 +167,8 @@ export class Scene implements Ride {
     yield* this.rd.painting({ ...v, solos: far, spark: 0.5, you: [0, R + 3, 4], youLit: 1, me: 1 }); this.rd.keep(); this.rd.paper(); this.papered = true; yield;
   }
   private frame = (now: number) => {
-    this.raf = requestAnimationFrame(this.frame); this.sip();
+    this.raf = requestAnimationFrame(this.frame); if (this.rd.lost) return; // the browser knows before it says so
+    this.sip();
     const gap = this.then ? now - this.then : 0; this.then = now;
     const dusk = clamp(this.o.dusk ? this.o.dusk() : 1);
     if (!this.seen) { this.measure(); if (!this.seen) return; } // the page has put it away

@@ -51,6 +51,11 @@ describe("who is a picture", () => {
 
   test("they are taken a few at a time, in the first seconds, and nothing waits for them", () => { expect(Math.max(...steps)).toBeLessThanOrEqual(4 * (1 + SIZES)); expect(steps.length).toBeLessThan(60 * 9); expect(rd.pictures.ripe).toBe(1); });
 
+  test("a card taken away before there is a plan for them leaves it at that, and doesn't stop the page", () => {
+    const c = counting(), it = new Renderer(c.canvas); for (const work of [it.fill(crowd, first), it.check()]) for (const _ of work); (c.canvas.getContext("webgl2") as unknown as { getParameter: () => null }).getParameter = () => null;
+    for (const _ of it.portraits(first)); expect(it.pictures.plan).toBeNull(); expect(it.pictures.ripe).toBe(0);
+  });
+
   test("the table has room for the sides and every dye, after the last kind of evening", () => {
     expect(Math.max(...kinds)).toBeLessThan(LISTS); expect(PEOPLE.length).toBeLessThanOrEqual(LISTS); expect(ACCENTS.length).toBeLessThanOrEqual(WIDE * (64 - LISTS - 1)); const f = new Float32Array(rd.pictures.table(rd.pictures.plan!).buffer); expect(f.length).toBe(WIDE * 64 * 4);
     SIDES.forEach((d, i) => { const o = (LISTS * WIDE + i) * 4; expect(dot([f[o], f[o + 1], f[o + 2]], d)).toBeCloseTo(1, 4); }); ACCENTS.forEach((h, i) => { const v = parseInt(h.slice(0, 2), 16) / 255; expect(f[((LISTS + 1) * WIDE + i) * 4]).toBeCloseTo(v * v * (v * 0.3 + 0.7), 5); });
